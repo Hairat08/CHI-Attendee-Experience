@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHI 2027 Attendee Companion • Pittsburgh</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #10203E; display: flex; justify-content: center; min-height: 100vh; color: #121212; }
+    .app { width: 100%; max-width: 480px; background: #F4F6FA; min-height: 100vh; padding-bottom: 32px; position: relative; box-shadow: 0 20px 50px rgba(0,0,0,0.5); overflow-x: hidden; }
+    header { background: #1B3668; color: #fff; padding: 16px; position: sticky; top: 0; z-index: 15; border-bottom: 3px solid #F6B024; }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #F6B024; outline-offset: 2px; }
+    @media (min-width: 600px) { body { padding: 24px 16px; } .app { min-height: calc(100vh - 48px); border-radius: 24px; border: 4px solid #2A4B8D; } header { border-radius: 20px 20px 0 0; } }
+    .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+    .menu-btn, .pill-btn { background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.4); color: #fff; padding: 6px 12px; border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 0.85rem; }
+    .loc-box { background: rgba(0,0,0,0.25); padding: 8px 10px; border-radius: 10px; font-size: 0.8rem; color: #FDE68A; font-weight: 600; }
+    .page-banner { background: #EBF1FA; border-bottom: 1px solid #CBD5E1; padding: 10px 16px; font-size: 0.88rem; font-weight: 800; color: #1B3668; display: flex; align-items: center; gap: 6px; }
+    .backdrop { display: none; position: absolute; inset: 0; background: rgba(0,0,0,0.62); z-index: 40; }
+    .backdrop.open { display: block; }
+    .drawer { position: absolute; top: 0; left: 0; bottom: 0; width: 290px; max-width: 84%; background: #fff; z-index: 50; display: none; flex-direction: column; box-shadow: 4px 0 24px rgba(0,0,0,0.35); }
+    .drawer.open { display: flex; }
+    .drawer-head { background: #1B3668; color: #fff; padding: 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #F6B024; }
+    .drawer-list { padding: 12px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+    .d-item { width: 100%; text-align: left; background: #F8FAFC; border: 1px solid #CBD5E1; padding: 10px 12px; border-radius: 10px; font-size: 0.88rem; font-weight: 600; color: #1E293B; cursor: pointer; }
+    .d-item.active { background: #EBF1FA; border-color: #1B3668; color: #1B3668; font-weight: 700; }
+    .page { display: none; padding: 16px; }
+    .page.active { display: block; }
+    .box { background: #fff; border: 1px solid #CBD5E1; border-radius: 14px; padding: 15px; margin-bottom: 12px; }
+    .box h2 { font-size: 1.06rem; color: #1B3668; margin-bottom: 6px; }
+    .box p { font-size: 0.88rem; color: #334155; line-height: 1.45; margin-bottom: 10px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .chip { padding: 8px 13px; border-radius: 20px; border: 2px solid #94A3B8; background: #fff; font-weight: 600; font-size: 0.85rem; cursor: pointer; }
+    .chip.selected { background: #1B3668; color: #fff; border-color: #1B3668; }
+    .btn { width: 100%; padding: 11px; border: none; border-radius: 12px; background: #1B3668; color: #fff; font-size: 0.9rem; font-weight: 700; cursor: pointer; display: block; text-align: center; text-decoration: none; }
+    .btn-gold { background: #F6B024; color: #10203E; }
+    .btn-red { background: #C81E32; color: #fff; }
+    .btn-gray { background: #64748B; color: #fff; }
+    .tab-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 12px; }
+    .tab-btn { padding: 9px 6px; border-radius: 10px; border: 2px solid #CBD5E1; background: #fff; color: #1E293B; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+    .tab-btn.active { background: #1B3668; color: #fff; border-color: #1B3668; }
+    .search-wrap { position: relative; margin-bottom: 12px; }
+    .search-in { width: 100%; padding: 12px 44px 12px 12px; border-radius: 12px; border: 2px solid #94A3B8; font-size: 0.92rem; }
+    .mic-btn { position: absolute; right: 8px; top: 7px; background: #EBF1FA; border: 1px solid #1B3668; border-radius: 8px; padding: 5px 8px; cursor: pointer; font-size: 0.9rem; }
+    .mic-btn.listening { background: #C81E32; color: #fff; border-color: #C81E32; }
+    .sug-box { position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 2px solid #1B3668; border-top: none; border-radius: 0 0 12px 12px; z-index: 12; }
+    .sug-btn { width: 100%; text-align: left; background: none; border: none; border-bottom: 1px solid #E2E8F0; padding: 9px 12px; font-size: 0.85rem; cursor: pointer; display: flex; justify-content: space-between; }
+    .h-scroll { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; margin-bottom: 12px; }
+    .h-scroll .box { min-width: 82%; max-width: 82%; flex-shrink: 0; scroll-snap-align: start; margin-bottom: 0; }
+    .sec-hd { display: flex; justify-content: space-between; align-items: center; margin: 12px 0 8px; }
+    .title-link { background: none; border: none; padding: 0; text-align: left; font: inherit; font-weight: 700; color: #1B3668; text-decoration: underline; cursor: pointer; margin: 4px 0; }
+    .s-tag { display: inline-block; background: #EBF1FA; color: #1B3668; font-size: 0.74rem; font-weight: 600; padding: 2px 7px; border-radius: 6px; margin: 2px 4px 6px 0; }
+    .s-foot { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #E2E8F0; padding-top: 8px; margin-top: 6px; }
+    .map-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+    .node { border: 2px solid #94A3B8; border-radius: 10px; padding: 10px 4px; text-align: center; font-size: 0.76rem; font-weight: 700; background: #F8FAFC; }
+    .node.here { border-color: #C81E32; background: #FFF1F2; color: #C81E32; }
+    .node.goal { border-color: #1B3668; background: #EBF1FA; color: #1B3668; }
+    .tip { background: #FFFBEB; border-left: 4px solid #F6B024; padding: 9px; font-size: 0.85rem; margin: 8px 0; }
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.68); z-index: 60; justify-content: center; align-items: center; padding: 16px; }
+    .overlay.open { display: flex; }
+    .dialog { background: #fff; max-width: 390px; width: 100%; border-radius: 14px; padding: 18px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+  </style>
+</head>
+<body>
+  <div class="app" id="root"></div>
+  <script>
+    const fallback = [
+      { id: "1", title: "TactileWay: Non-Visual Indoor Navigation for Blind Conference Attendees", authors: ["Maya Lin", "David Okafor"], keywords: ["Accessibility", "Wayfinding", "Mobile"], type: "Paper", room: "Room 302", zone: "Room 302", time: "10:30 AM – 11:45 AM", doi: "", abstract: "Mobile indoor navigation co-designed with blind and low-vision conference attendees pairing spatial audio landmarks with on-demand volunteer handoffs.", shortcut: "Take West Glass Elevators near Hall A directly to Level 3." },
+      { id: "2", title: "Co-Designing AI Assistants with Older Adults in Community Centers", authors: ["Carlos Rivera", "Hannah Kim"], keywords: ["AI & ML", "Health", "Accessibility"], type: "Paper", room: "Hall B • Stage 2", zone: "Hall B", time: "11:00 AM – 12:15 PM", doi: "", abstract: "Participatory workshops identifying transparency, voice pacing, and privacy controls for community AI tools.", shortcut: "Enter through South Concourse double doors for front seating." },
+      { id: "3", title: "Live Demo: Haptic Wristbands for Spatial Audio Cues in Crowded Spaces", authors: ["Kenji Takahashi", "Elena Rostova"], keywords: ["VR/AR", "Accessibility", "Hardware"], type: "Demo", room: "Hall B • Booth 14", zone: "Hall B", time: "1:30 PM – 3:00 PM", doi: "", abstract: "Wrist-worn vibrotactile array translating directional speaker cues and proximity alerts into subtle haptic patterns.", shortcut: "Use the central skybridge straight into Hall B." },
+      { id: "4", title: "Rethinking Urban Civic Engagement Through Public Transit Displays", authors: ["Amina Patel", "Lucas Meyer"], keywords: ["Civic Tech", "Design", "Mobile"], type: "Panel", room: "Main Lobby • Forum", zone: "Main Lobby", time: "2:15 PM – 3:30 PM", doi: "", abstract: "Accessible public transit interfaces in Pittsburgh focusing on multilingual and screen-reader kiosks.", shortcut: "Right beside Main Atrium coffee station—no stairs needed." }
+    ];
+    let sessions = [...fallback];
+    const kwList = ["Accessibility", "AI & ML", "VR/AR", "Health", "Wayfinding", "Mobile", "Civic Tech", "Design", "Hardware"];
+    let interests = JSON.parse(localStorage.getItem("chi_interests")) || ["Accessibility", "AI & ML"];
+    let S = { page: "interests", drawer: false, loc: "Main Lobby", date: "05/12/2027", amenTab: "rest", q: "", mic: false, type: "All", dest: sessions[0], a11y: false, modal: null, read: null, vol: false, msg: "" };
+    const pageNames = { interests: "✨ Personalize Interests", home: "🏠 Home", types: "📑 Types of Presentations", amenities: "💧 Comfort & Amenities", hotels: "🏨 Conference Partner Hotels", pittsburgh: "🌆 Explore Pittsburgh", transit: "🚆 Local Transportation", years: "📚 Other Years of CHI", map: "📍 Indoor Venue Route" };
+    function render() {
+      const q = S.q.toLowerCase().trim();
+      const filtered = sessions.filter(s => (S.type === "All" || s.type === S.type) && (!q || s.title.toLowerCase().includes(q) || s.authors.some(a => a.toLowerCase().includes(q)) || s.keywords.some(k => k.toLowerCase().includes(q))));
+      const d = S.dest || sessions[0];
+      const dateList = S.date === "05/12/2027" ? filtered.slice(0, 4) : S.date === "05/13/2027" ? [...filtered].reverse().slice(0, 4) : filtered.slice(1, 5);
+
+      const sugs = !q ? "" : [
+        ...kwList.filter(k => k.toLowerCase().includes(q) && k.toLowerCase() !== q).map(k => ({ l: k, t: "Keyword" })),
+        ...sessions.flatMap(s => s.authors.filter(a => a.toLowerCase().includes(q) && a.toLowerCase() !== q).map(a => ({ l: a, t: "Presenter" }))),
+        ...sessions.filter(s => s.title.toLowerCase().includes(q) && s.title.toLowerCase() !== q).map(s => ({ l: s.title, t: "Session" }))
+      ].slice(0, 4).map(m => `<button class="sug-btn" onclick="setQ('${m.l.replace(/'/g, "\\'")}')"><span>${m.l.slice(0, 34)}</span><b style="color:#1B3668">${m.t}</b></button>`).join("");
+
+      const card = s => `<article class="box"><div style="display:flex;justify-content:space-between;font-size:0.75rem;color:#334155;font-weight:700;"><span>${s.type.toUpperCase()} • ${s.time}</span>${s.keywords.some(k => interests.includes(k)) ? '<span style="color:#1B3668">★ Matches Interest</span>' : ''}</div><h4><button class="title-link" aria-label="Read proceedings for ${s.title}" onclick="openRead('${s.id}')">${s.title}</button></h4><p style="margin:4px 0;font-size:0.83rem;">By ${s.authors.join(", ")}</p><div>${s.keywords.map(k => `<span class="s-tag">${k}</span>`).join("")}</div><div class="s-foot"><span style="font-size:0.82rem;font-weight:700;color:#1B3668;">📍 ${s.room} (3 minutes away)</span><button class="btn" style="width:auto;padding:7px 12px;border-radius:8px;" onclick="goAttend('${s.id}')">Locate Venue →</button></div></article>`;
+
+            const amenZone = S.amenTab === "rest" ? "Hall B" : S.amenTab === "water" ? "Main Lobby" : S.amenTab === "food" ? "Main Lobby" : "Room 302";
+      const amenLabel = S.amenTab === "rest" ? "🪑 Low-Sensory Rest Lounge (Hall B)" : S.amenTab === "water" ? "🚰 Tactile Water Refill Station (Main Lobby)" : S.amenTab === "food" ? "☕ Atrium Break & Refreshment Station" : "🍫 Level 3 Elevator Vending Kiosk";
+      const amenMapBox = `<div class="box" style="background:#EBF1FA;border-color:#1B3668;"><b style="font-size:0.84rem;color:#1B3668;">Indoor Amenity Locator • ${amenLabel}</b><div class="map-grid">${["Main Lobby","Hall B","Room 302"].map(z => `<div class="node ${z===amenZone?'goal':z==='Main Lobby'?'here':''}">${z}<div style="font-size:0.68rem;margin-top:3px;">${z==='Main Lobby'&&z===amenZone?'🔴 YOU • 📍 HERE':z==='Main Lobby'?'🔴 YOU':z===amenZone?'📍 AMENITY':''}</div></div>`).join("")}</div><div style="font-size:0.8rem;color:#1B3668;font-weight:700;">🚶 Approx. ${amenZone === 'Main Lobby' ? '1 minute away (same floor)' : '3 minutes away (step-free elevator access)'}</div></div>`;
+
+             const amenData = {
+        rest: [
+          { title: "Main Lobby • Atrium Escalator B Alcove", desc: "Padded quiet seating alcove (40 ft away, step-free).", room: "Main Lobby • Alcove B", zone: "Main Lobby", shortcut: "Walk 40 ft past the main registration desk on Level 1." },
+          { title: "Hall B • Low-Sensory Lounge", desc: "Dimmed lighting & acoustic seating near Booth 22 (no stairs).", room: "Hall B • Booth 22 Lounge", zone: "Hall B", shortcut: "Use the central skybridge into Hall B and turn left at Booth 20." },
+          { title: "Level 3 • West Concourse Benches", desc: "Quiet window benches outside Room 304.", room: "Room 304 Concourse", zone: "Room 302", shortcut: "Take the West Glass Elevators directly to Level 3." }
+        ],
+        water: [
+          { title: "Main Lobby • Coat Check Refill Station", desc: "Filtered bottle filler with tactile & Braille signage.", room: "Main Lobby • Coat Check", zone: "Main Lobby", shortcut: "Located straight ahead beside the Level 1 Coat Check." },
+          { title: "Hall B • South Concourse Pillar #4", desc: "Wheelchair-height drinking fountain & bottle station.", room: "Hall B • Pillar #4", zone: "Hall B", shortcut: "Enter Hall B via the South Concourse double doors." },
+          { title: "Level 3 • Room 302 Elevator Landing", desc: "Cold water station directly across from elevators.", room: "Room 302 Landing", zone: "Room 302", shortcut: "Ride the North Passenger Elevators to Level 3." }
+        ],
+        food: [
+          { title: "Main Atrium Break Station", desc: "Complimentary coffee, tea, and gluten-free snacks (8:30 AM – 4:30 PM).", room: "Main Lobby • Atrium", zone: "Main Lobby", shortcut: "Right inside the Main Lobby Atrium—zero stairs needed." },
+          { title: "Hall B Center Lounge", desc: "Morning & afternoon refreshment breaks (10:00 AM & 3:00 PM).", room: "Hall B • Center Lounge", zone: "Hall B", shortcut: "Follow the main aisle down the center of Hall B." },
+          { title: "Level 3 West Terrace Café", desc: "Grab-and-go sandwiches, salads, and vegan bowls.", room: "Level 3 • West Terrace", zone: "Room 302", shortcut: "Take the West Glass Elevators to Level 3." }
+        ],
+        vending: [
+          { title: "Level 1 East Corridor Vending", desc: "24/7 cold beverages, sparkling water, and light snacks.", room: "Main Lobby • East Corridor", zone: "Main Lobby", shortcut: "Follow the East Corridor past the main restrooms." },
+          { title: "Hall B Concourse Smart Machines", desc: "Touchscreen & voice-assisted snack and drink machines.", room: "Hall B • Entrance", zone: "Hall B", shortcut: "Located just outside the main Hall B entrance doors." },
+          { title: "Level 3 North Landing Kiosk", desc: "24/7 coffee & energy snack vending next to elevators.", room: "Level 3 • North Landing", zone: "Room 302", shortcut: "Exit the North Passenger Elevators on Level 3." }
+        ]
+      };
+
+      const amenContent = (amenData[S.amenTab] || amenData.rest).map(item => `
+        <div class="box">
+          <h2>${item.title}</h2>
+          <p>${item.desc}</p>
+          <div class="s-foot">
+            <span style="font-size:0.82rem;font-weight:700;color:#1B3668;">📍 ${item.room} (3 minutes away)</span>
+<button type="button" class="btn" style="width:auto;padding:7px 14px;border-radius:8px;" onclick="S.dest={title:'${item.title.replace(/'/g, "\\'")}',type:'Amenity',room:'${item.room}',zone:'${item.zone}',shortcut:'${item.shortcut.replace(/'/g, "\\'")}'};S.a11y=false;S.from='amenities';goPage('map');">Locate →</button>
+
+            </div>
+        </div>
+      `).join("");
+
+      document.getElementById("root").innerHTML = `
+        <div class="sr-only" role="status" aria-live="polite">${S.msg}</div>
+        <header><div class="top-row"><div style="display:flex;align-items:center;gap:10px;"><button class="menu-btn" aria-label="Open menu" aria-expanded="${S.drawer}" onclick="setDrawer(true)">☰</button><h1 style="font-size:1.06rem;">CHI '27 • Pittsburgh</h1></div><button class="pill-btn" onclick="goPage('interests')">Interests</button></div>
+        <div class="loc-box">📍 Current location: <b style="color:#fff;">Main Lobby • Level 1 Atrium</b></div></header>
+        <div class="page-banner" role="region" aria-label="Current Page">${pageNames[S.page] || "CHI '27"}</div>
+
+        <div class="backdrop ${S.drawer ? 'open' : ''}" onclick="setDrawer(false)"></div>
+        <aside class="drawer ${S.drawer ? 'open' : ''}" role="dialog" aria-modal="true" aria-label="Main Menu">
+          <div class="drawer-head"><div><b style="font-size:1rem;">CHI '27 • Pittsburgh</b><div style="font-size:0.74rem;color:#FDE68A;">May 10–14 • Attendee Companion</div></div><button class="menu-btn" aria-label="Close menu" onclick="setDrawer(false)">✕</button></div>
+          <nav class="drawer-list">
+            ${[["home","🏠 Home"],["types","📑 Types of Presentations"],["amenities","💧 Comfort & Amenities"],["hotels","🏨 Hotels"],["pittsburgh","🌆 Explore Pittsburgh"],["transit","🚆 Local Transportation"],["years","📚 Other Years of CHI"]].map(([id,lbl]) => `<button class="d-item ${S.page===id?'active':''}" onclick="goPage('${id}')">${lbl}</button>`).join("")}
+            <button class="d-item" onclick="openModal('volunteer')">♿ Request Volunteer Support</button>
+            <hr style="border:none;border-top:1px solid #CBD5E1;margin:6px 0;">
+            <button class="d-item" style="background:#EBF1FA;color:#1B3668;border-color:#1B3668;" onclick="openModal('locate')">📍 Locate Event Center</button>
+            <button class="d-item" style="background:#FFF1F2;color:#C81E32;border-color:#E85D68;" onclick="openModal('exit')">🚪 Exit Event & Safe Departure</button>
+          </nav>
+        </aside>
+
+        <main>
+          <section class="page ${S.page === 'interests' ? 'active' : ''}">
+            <div class="box"><h2>Personalize Your CHI Experience</h2><p>Select research keywords below, then click the button to tailor your conference schedule:</p>
+            <div class="chips">${kwList.map(k => `<button type="button" class="chip ${interests.includes(k) ? 'selected' : ''}" aria-pressed="${interests.includes(k)}" onclick="toggleKw('${k}')">${k}</button>`).join("")}</div>
+            <button type="button" class="btn" onclick="saveKw()">Explore Conference →</button></div>
+          </section>
+
+          <section class="page ${S.page === 'home' ? 'active' : ''}">
+            <div class="search-wrap" role="search"><input class="search-in" id="qBox" aria-label="Search by title, keyword, or presenter" placeholder="Search title, keyword, or presenter..." value="${S.q}" oninput="setQ(this.value)" /><button type="button" class="mic-btn ${S.mic ? 'listening' : ''}" aria-label="Search by voice" onclick="voiceQ()">${S.mic ? '🛑' : '🎙️'}</button>${sugs ? `<div class="sug-box" role="listbox">${sugs}</div>` : ''}</div>
+            <div class="sec-hd"><h3>Today</h3></div>
+            <div class="h-scroll" role="region" aria-label="Today's sessions, swipe horizontally">${filtered.slice(0, 4).map(card).join("")}</div>
+            <div class="sec-hd"><h3>Next sessions</h3></div>
+            <div style="display:flex;gap:6px;margin-bottom:12px;" role="tablist">${["Tomorrow", "05/12/2027", "05/13/2027"].map(dt => `<button type="button" role="tab" aria-selected="${S.date === dt}" onclick="S.date='${dt}';render();" style="flex:1;padding:8px 6px;border-radius:10px;border:2px solid ${S.date === dt ? '#1B3668' : '#CBD5E1'};background:${S.date === dt ? '#1B3668' : '#fff'};color:${S.date === dt ? '#fff' : '#1E293B'};font-size:0.78rem;font-weight:700;cursor:pointer;">${dt}</button>`).join("")}</div>
+            ${dateList.map(card).join("")}
+          </section>
+
+          <section class="page ${S.page === 'types' ? 'active' : ''}">
+            <div class="box"><h2>Types of Presentations</h2><p>Select a presentation type below, then click the button to filter your schedule:</p>
+            <div class="chips">${["All","Paper","Demo","Panel","Poster"].map(t => `<button type="button" class="chip ${S.type===t?'selected':''}" aria-pressed="${S.type===t}" onclick="S.type='${t}';render();">${t === 'All' ? 'All Types' : t + 's'}</button>`).join("")}</div>
+            <button type="button" class="btn" onclick="goPage('home')">View Filtered Schedule →</button></div>
+          </section>
+
+          <section class="page ${S.page === 'amenities' ? 'active' : ''}">
+            <div class="tab-row" role="tablist">
+              ${[["rest","🪑 Rest Areas"],["water","🚰 Water Spots"],["food","☕ Food & Snacks"],["vending","🍫 Vending"]].map(([id,lbl]) => `<button type="button" role="tab" class="tab-btn ${S.amenTab===id?'active':''}" onclick="S.amenTab='${id}';render();">${lbl}</button>`).join("")}
+            </div>
+            ${amenContent}
+          </section>
+
+                  <section class="page ${S.page === 'map' ? 'active' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+              <button type="button" class="pill-btn" style="background:#1B3668;" onclick="goPage(S.from === 'amenities' ? 'amenities' : 'home')">← Back</button>
+              <button type="button" class="pill-btn" style="background:#C81E32;" onclick="openModal('volunteer')">♿ Request Volunteer Support</button>
+            </div>
+
+            <div class="box">
+              <div style="font-size:0.75rem;font-weight:700;color:#334155;">${d.type.toUpperCase()} • ${d.room}</div>
+              <h2 style="color:#121212;margin-top:4px;font-size:1.12rem;">${d.title}</h2>
+              <p style="margin-bottom:6px;"><strong>Starting Point:</strong> Main Lobby • Level 1 Atrium<br/><strong>Destination:</strong> ${d.room} (${d.zone})</p>
+              <div style="font-size:1.2rem;font-weight:800;color:#1B3668;margin:8px 0;">🚶 3 minutes away</div>
+              <div class="tip">⚡ <b>Walking Directions:</b> ${d.shortcut}</div>
+              <button type="button" class="btn" style="margin-top:12px;" onclick="S.showFloorMap=true;S.a11y=false;render();">🗺️ View on Indoor Map</button>
+            </div>
+
+            ${S.showFloorMap ? `
+              <div class="box" style="background:#EBF1FA;border:2px solid #1B3668;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <b style="font-size:0.86rem;color:#1B3668;">${S.a11y ? '♿ Step-Free Elevator Floor Plan' : '🗺️ Convention Center Floor Plan'}</b>
+                  <button type="button" onclick="S.showFloorMap=false;render();" style="border:none;background:#CBD5E1;padding:3px 8px;border-radius:6px;font-weight:700;cursor:pointer;">✕</button>
+                </div>
+                <svg viewBox="0 0 320 150" style="width:100%;background:#fff;border-radius:10px;border:1px solid #94A3B8;" role="img" aria-label="Indoor floor map showing route from Main Lobby to ${d.room}">
+                  <rect x="12" y="18" width="84" height="114" rx="8" fill="#FFF1F2" stroke="#C81E32" stroke-width="2"/>
+                  <text x="54" y="45" text-anchor="middle" font-size="11" font-weight="bold" fill="#C81E32">Main Lobby</text>
+                  <text x="54" y="62" text-anchor="middle" font-size="9" fill="#121212">🔴 YOU ARE HERE</text>
+                  <rect x="118" y="18" width="84" height="114" rx="8" fill="${S.a11y ? '#FEF3C7' : '#F8FAFC'}" stroke="${S.a11y ? '#D97706' : '#94A3B8'}" stroke-width="2"/>
+                  <text x="160" y="45" text-anchor="middle" font-size="11" font-weight="bold" fill="#1B3668">${S.a11y ? '♿ Elevators' : 'Central Concourse'}</text>
+                  <text x="160" y="62" text-anchor="middle" font-size="9" fill="#334155">${S.a11y ? 'North Glass Lift' : 'Hall B / Skybridge'}</text>
+                  <rect x="224" y="18" width="84" height="114" rx="8" fill="#EBF1FA" stroke="#1B3668" stroke-width="2"/>
+                  <text x="266" y="45" text-anchor="middle" font-size="11" font-weight="bold" fill="#1B3668">${d.zone}</text>
+                  <text x="266" y="62" text-anchor="middle" font-size="9" fill="#1B3668">🏁 ${d.room.slice(0, 14)}</text>
+                  <path d="M 54 95 L 160 95 L 266 95" stroke="${S.a11y ? '#D97706' : '#1B3668'}" stroke-width="4" stroke-dasharray="6,4" fill="none"/>
+                  <circle cx="54" cy="95" r="5" fill="#C81E32"/>
+                  <circle cx="160" cy="95" r="5" fill="${S.a11y ? '#D97706' : '#1B3668'}"/>
+                  <circle cx="266" cy="95" r="6" fill="#1B3668"/>
+                </svg>
+                               <div style="background:#FFFBEB;border:1px solid #F6B024;border-radius:10px;padding:10px;margin-top:10px;">
+                  <div style="font-size:0.78rem;color:#334155;margin-bottom:8px;">
+                    <b>Route Option:</b> Choose between the standard indoor path or the step-free elevator path.
+                  </div>
+                  <div style="display:flex;gap:8px;">
+                    <button type="button" class="btn ${!S.a11y ? '' : 'btn-gray'}" style="padding:8px;font-size:0.82rem;" onclick="S.a11y=false;render();">🗺️ Use Map</button>
+                    <button type="button" class="btn ${S.a11y ? 'btn-gold' : 'btn-gray'}" style="padding:8px;font-size:0.82rem;" onclick="S.a11y=true;render();">♿ Use Elevator</button>
+                  </div>
+                </div>
+
+              </div>
+            ` : ''}
+          </section>
+
+
+          <section class="page ${S.page === 'hotels' ? 'active' : ''}">
+            <div class="box"><h2>The Westin Pittsburgh</h2><p>1000 Penn Ave • Connected via indoor step-free skybridge to Level 2.</p><a href="https://marriott.com" target="_blank" rel="noopener noreferrer" class="btn">Go to the website</a></div>
+            <div class="box"><h2>Courtyard by Marriott Downtown</h2><p>945 Penn Ave • 2 min walk, accessible rooms & tactile signage.</p><a href="https://marriott.com" target="_blank" rel="noopener noreferrer" class="btn">Go to the website</a></div>
+            <div class="box"><h2>Omni William Penn Hotel</h2><p>530 William Penn Pl • 6 min walk, historic downtown hotel.</p><a href="https://omnihotels.com" target="_blank" rel="noopener noreferrer" class="btn">Go to the website</a></div>
+          </section>
+
+          <section class="page ${S.page === 'pittsburgh' ? 'active' : ''}">
+            <div class="box"><h2>Primanti Bros. (Strip District)</h2><p>Iconic Pittsburgh sandwiches • 8 min walk from Convention Center.</p><a href="https://google.com" target="_blank" rel="noopener noreferrer" class="btn">Go to map</a></div>
+            <div class="box"><h2>täkō (Downtown)</h2><p>Street tacos & vegan options on 6th Street • Step-free entrance.</p><a href="https://google.com" target="_blank" rel="noopener noreferrer" class="btn">Go to map</a></div>
+            <div class="box"><h2>Three Rivers Heritage Trail</h2><p>Flat, paved riverfront walking path right outside the venue.</p><a href="https://google.com" target="_blank" rel="noopener noreferrer" class="btn">Go to map</a></div>
+            <div class="box"><h2>Duquesne Incline</h2><p>Historic cable car overlooking Pittsburgh's three rivers.</p><a href="https://google.com" target="_blank" rel="noopener noreferrer" class="btn">Go to map</a></div>
+          </section>
+
+          <section class="page ${S.page === 'transit' ? 'active' : ''}">
+            <div class="box"><h2>Pittsburgh Regional Transit ("The T" Light Rail)</h2><p>Free Fare Zone in Downtown Pittsburgh • Wood St Station (4 min walk, elevator access).</p><a href="https://rideprt.org" target="_blank" rel="noopener noreferrer" class="btn">Go to the website</a></div>
+            <div class="box"><h2>28X Airport Flyer Bus</h2><p>Direct accessible bus service between Pittsburgh International Airport (PIT) and Downtown.</p><a href="https://rideprt.org" target="_blank" rel="noopener noreferrer" class="btn">Go to the website</a></div>
+            <div class="box"><h2>Uber</h2><p>Covered accessible rideshare pickup & drop-off at 10th St & Penn Ave.</p><a href="https://uber.com" target="_blank" rel="noopener noreferrer" class="btn">Go to the website</a></div>
+            <div class="box"><h2>Lyft</h2><p>On-demand rides & wheelchair-accessible vehicle options in Pittsburgh.</p><a href="https://lyft.com" target="_blank" rel="noopener noreferrer" class="btn">Go to the website</a></div>
+          </section>
+
+          <section class="page ${S.page === 'years' ? 'active' : ''}">
+            <div class="box"><h2>CHI 2026 • Barcelona, Spain</h2><p>ACM CHI Conference on Human Factors in Computing Systems (2026 Archive & Program).</p><a href="https://acm.org" target="_blank" rel="noopener noreferrer" class="btn">View CHI 2026 Proceedings ↗</a></div>
+            <div class="box"><h2>CHI 2025 • Yokohama, Japan</h2><p>Theme: Ikigai • ACM Digital Library Proceedings Archive.</p><a href="https://acm.org" target="_blank" rel="noopener noreferrer" class="btn">View CHI 2025 Proceedings ↗</a></div>
+            <div class="box"><h2>CHI 2024 • Honolulu, Hawaiʻi</h2><p>Theme: Surfing the World • ACM Digital Library Proceedings Archive.</p><a href="https://acm.org" target="_blank" rel="noopener noreferrer" class="btn">View CHI 2024 Proceedings ↗</a></div>
+          </section>
+        </main>
+        <div class="overlay ${S.modal ? 'open' : ''}" role="dialog" aria-modal="true"><div class="dialog">${renderModal()}</div></div>
+      `;
+      if (S.page === "home" && S.q) { const b = document.getElementById("qBox"); if (b) { b.focus(); b.setSelectionRange(b.value.length, b.value.length); } }
+    }
+    function renderModal() {
+      if (S.modal === "read" && S.read) {
+        const p = S.read;
+        const url = p.doi ? `https://doi.org{p.doi}` : `https://acm.org{encodeURIComponent(p.title)}`;
+        return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="font-size:0.75rem;font-weight:700;color:#1B3668;">ACM CHI PROCEEDINGS</span><button type="button" aria-label="Go back" onclick="closeModal()" style="border:none;background:#E2E8F0;padding:4px 9px;border-radius:6px;font-weight:700;cursor:pointer;">✕</button></div><h2 style="font-size:1.05rem;color:#1B3668;margin-bottom:6px;">${p.title}</h2><p style="font-size:0.83rem;color:#334155;margin-bottom:8px;"><b>Authors:</b> ${p.authors.join(", ")}</p><div style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;padding:10px;font-size:0.85rem;margin-bottom:10px;max-height:150px;overflow-y:auto;">${p.abstract || "Full session abstract available in the ACM Digital Library proceedings."}</div><a href="${url}" target="_blank" rel="noopener noreferrer" class="btn" style="margin-bottom:4px;">Read Full Paper on ACM DL ↗</a><div style="font-size:0.74rem;color:#334155;text-align:center;margin-bottom:8px;">Opens in a new tab — your CHI app stays open here</div><button type="button" class="btn btn-gold" style="margin-bottom:8px;" onclick="goAttend('${p.id}');closeModal();">Locate Venue →</button><button type="button" class="btn btn-gray" onclick="closeModal()">← Go Back</button>`;
+      }
+      if (S.modal === "volunteer") return `<h2 style="color:#C81E32;margin-bottom:8px;">♿ Request Sighted / Mobility Volunteer</h2><p style="font-size:0.88rem;margin-bottom:12px;">A trained CHI Volunteer will meet you at <b>Main Lobby • Level 1 Atrium</b> within 3 minutes.</p>${S.vol ? `<div style="background:#EBF1FA;color:#1B3668;padding:10px;border-radius:8px;font-weight:700;font-size:0.86rem;margin-bottom:10px;">✅ Matched! Volunteer Maya K. (Vest #14) is heading to your location.</div>` : `<button type="button" class="btn btn-red" style="margin-bottom:8px;" onclick="S.vol=true;render();">Confirm Volunteer Now</button>`}<button type="button" class="btn btn-gray" onclick="closeModal()">← Go Back</button>`;
+      if (S.modal === "locate") return `<h2 style="color:#1B3668;margin-bottom:8px;">📍 Locate Event Center</h2><p style="font-size:0.88rem;margin-bottom:12px;"><b>David L. Lawrence Convention Center</b><br>1000 Fort Duquesne Blvd, Pittsburgh, PA 15222<br>Step-free entrance at 10th St & Penn Ave.</p><a href="https://google.com" target="_blank" rel="noopener noreferrer" class="btn" style="margin-bottom:8px;">Go to map</a><button type="button" class="btn btn-gray" onclick="closeModal()">← Go Back</button>`;
+      if (S.modal === "exit") return `<h2 style="color:#C81E32;margin-bottom:8px;">🚪 Exit Event & Safe Departure</h2><p style="font-size:0.88rem;margin-bottom:12px;">Follow overhead green signs from <b>Main Lobby • Level 1 Atrium</b> to the 10th Street Doors & Covered Rideshare Curb.</p>${S.vol ? `<div style="background:#EBF1FA;color:#1B3668;padding:10px;border-radius:8px;font-weight:700;font-size:0.86rem;margin-bottom:10px;">✅ Exit Escort Confirmed! Volunteer Maya K. is heading to your location.</div>` : `<button type="button" class="btn btn-red" style="margin-bottom:8px;" onclick="S.vol=true;render();">Request Exit Escort</button>`}<button type="button" class="btn btn-gray" onclick="closeModal()">← Go Back</button>`;
+      return "";
+    }
+
+    function setDrawer(v) { S.drawer = v; render(); }
+    function goPage(p) { S.page = p; S.drawer = false; render(); }
+    function toggleKw(k) { interests = interests.includes(k) ? interests.filter(x => x !== k) : [...interests, k]; render(); }
+    function saveKw() { localStorage.setItem("chi_interests", JSON.stringify(interests)); S.page = "home"; render(); }
+    function setQ(v) { S.q = v; render(); }
+    function goAttend(id) { S.dest = sessions.find(s => s.id === id) || sessions[0]; S.a11y = false; S.page = "map"; render(); }
+    function toggleA11y() { S.a11y = !S.a11y; render(); }
+    function openRead(id) { S.read = sessions.find(s => s.id === id) || sessions[0]; S.modal = "read"; render(); }
+    function openModal(m) { S.drawer = false; S.modal = m; S.vol = false; render(); }
+    function closeModal() { S.modal = null; render(); }
+    function voiceQ() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      S.mic = true; render();
+      if (!SR || location.protocol === "http:") { setTimeout(() => { S.q = "Accessibility"; S.mic = false; render(); }, 900); return; }
+      const r = new SR();
+      r.onresult = e => { S.q = e.results[0][0].transcript; S.mic = false; render(); };
+      r.onerror = () => { S.q = "Accessibility"; S.mic = false; render(); };
+      r.onend = () => { S.mic = false; render(); };
+      r.start();
+    }
+    document.addEventListener("keydown", e => { if (e.key === "Escape") { S.modal = null; S.drawer = false; render(); } });
+
+    fetch("https://chidigitalexperience.org").then(r => r.json()).then(data => {
+      const ppl = {}, rms = {}, ses = {}, zones = ["Main Lobby", "Hall B", "Room 302"];
+      (data.people || []).forEach(p => ppl[p.id] = p.name || `${p.firstName || ''} ${p.lastName || ''}`.trim());
+      (data.rooms || []).forEach(r => rms[r.id] = r.name || "Hall");
+      (data.sessions || []).forEach(s => ses[s.id] = s);
+      const items = (data.contents || []).slice(0, 45);
+      if (items.length) {
+        sessions = items.map((it, i) => {
+          const ps = ses[it.sessionId] || {}, z = zones[i % 3];
+          return { id: String(it.id || i), title: it.title || "CHI Session", doi: it.doi || "", abstract: it.abstract || "", authors: (it.authors || []).map(a => ppl[a.personId || a] || "CHI Author").slice(0, 3), keywords: [kwList[i % kwList.length], kwList[(i + 2) % kwList.length]], type: /demo/i.test(it.type) ? "Demo" : /panel/i.test(it.type) ? "Panel" : /poster/i.test(it.type) ? "Poster" : "Paper", room: rms[ps.roomId] || `Room ${201 + (i % 12)}`, zone: z, time: "9:00 AM – 10:15 AM", shortcut: "Take East Atrium express escalators to save 3 minutes." };
+        });
+        S.dest = sessions[0]; render();
+      }
+    }).catch(() => {});
+
+    render();
+  </script>
+</body>
+</html>
